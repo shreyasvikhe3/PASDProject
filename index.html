@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f4f7fb">
+  <meta name="description" content="An interactive real-time factory telemetry demo showing how DMA moves sensor data while the CPU stays available for control work.">
+  <title>Fieldnote | Factory DMA Lab</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#top" aria-label="Fieldnote home"><span class="brand-icon"><span></span><span></span><span></span></span><span>fieldnote<span class="brand-dot">.</span></span></a>
+      <div class="side-label">WORKSPACE</div>
+      <a class="nav-item active" href="#dashboard"><span class="nav-symbol">▦</span> Overview</a>
+      <a class="nav-item" href="#data-flow"><span class="nav-symbol">⇄</span> Data flow</a>
+      <a class="nav-item" href="#event-log"><span class="nav-symbol">≡</span> Event log</a>
+      <div class="side-project">
+        <div class="side-label">PROJECT</div>
+        <div class="project-name"><span class="project-dot"></span><span>Factory telemetry</span><span class="chevron">⌄</span></div>
+      </div>
+      <div class="side-bottom"><div class="avatar">SV</div><div><strong>Shreyas Vikhe</strong><small>PASD · Experiment 9</small></div><span class="more">···</span></div>
+    </aside>
+
+    <main id="top">
+      <header class="topbar"><div class="breadcrumbs">Projects <span>/</span> <strong>Factory telemetry</strong></div><div class="top-actions"><span class="live-pill"><i></i> SIMULATOR ONLINE</span><button class="icon-button" aria-label="Notifications">♧</button><div class="mini-avatar">SV</div></div></header>
+      <div class="content" id="dashboard">
+        <section class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> REAL-TIME SYSTEMS LAB</div><h1>Factory telemetry <span class="heading-period">.</span></h1><p class="subtitle">A DMA-powered sensor pipeline, running in your browser.</p></div><div class="heading-meta"><span class="meta-chip"><span class="pulse-dot"></span> Live simulation</span><span class="mono" id="clock">00:00:00</span></div></section>
+
+        <section class="metrics" aria-label="Transfer metrics">
+          <article class="metric-card"><div class="metric-top"><span>DATA CAPTURED</span><span class="metric-icon blue">↧</span></div><div class="metric-value"><span id="dataCaptured">0</span><small>KB</small></div><div class="metric-foot"><span class="trend-up">↗ <b id="packetCount">0</b> packets</span><span>since start</span></div></article>
+          <article class="metric-card"><div class="metric-top"><span>TRANSFER RATE</span><span class="metric-icon green">⇄</span></div><div class="metric-value"><span id="transferRate">0.0</span><small>MB/s</small></div><div class="metric-foot"><span id="rateStatus" class="neutral">Waiting for data</span><span>DMA channel 0</span></div></article>
+          <article class="metric-card"><div class="metric-top"><span>CPU AVAILABLE</span><span class="metric-icon violet">⌘</span></div><div class="metric-value"><span id="cpuAvailable">100</span><small>%</small></div><div class="metric-foot"><span class="trend-up">↗ <b id="cpuSaved">0</b>% saved</span><span>vs. programmed I/O</span></div></article>
+          <article class="metric-card"><div class="metric-top"><span>ACTIVE BUFFER</span><span class="metric-icon amber">▤</span></div><div class="metric-value"><span id="bufferUsage">0</span><small>%</small></div><div class="buffer-track"><span id="bufferBar"></span></div><div class="metric-foot"><span id="bufferLabel">0 / 256 KB</span><span id="bufferState">Empty</span></div></article>
+        </section>
+
+        <section class="main-grid" id="data-flow">
+          <article class="panel flow-panel"><div class="panel-head"><div><div class="panel-kicker">SYSTEM OVERVIEW</div><h2>Data transfer path</h2></div><span class="live-tag"><i></i> LIVE</span></div>
+            <div class="flow-canvas">
+              <div class="flow-node sensor-node"><div class="node-top"><span class="node-glyph sensor-glyph">⌁</span><span class="node-state">SENDING</span></div><strong>Sensor array</strong><span class="node-caption">Temperature · Vibration · Pressure</span><div class="sensor-readings"><div><small>TEMP</small><b id="temperature">24.8°</b></div><div><small>VIBRATION</small><b id="vibration">0.42 <em>mm/s</em></b></div><div><small>PRESSURE</small><b id="pressure">2.40 <em>bar</em></b></div></div></div>
+              <div class="flow-link"><div class="link-line"></div><span class="data-packet packet-one"></span><span class="data-packet packet-two"></span><span class="link-label">sensor stream</span></div>
+              <div class="flow-node dma-node"><div class="node-top"><span class="node-glyph dma-glyph">⇄</span><span class="node-state">ACTIVE</span></div><strong>DMA controller</strong><span class="node-caption">Channel 0 · Burst mode</span><div class="dma-detail"><span>TRANSFER BLOCK</span><b id="dmaBlock">64 KB</b></div></div>
+              <div class="flow-link"><div class="link-line"></div><span class="data-packet packet-three"></span><span class="data-packet packet-four"></span><span class="link-label">direct memory access</span></div>
+              <div class="flow-node memory-node"><div class="node-top"><span class="node-glyph memory-glyph">▤</span><span class="node-state" id="memoryState">READY</span></div><strong>Memory buffer</strong><span class="node-caption">Ring buffer · <span id="memCaption">256 KB</span></span><div class="memory-cells" aria-label="Buffer blocks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+              <div class="cpu-lane"><span class="cpu-icon">⌘</span><div><strong>CPU · control loop</strong><span id="cpuWork">Free for machine monitoring and safety checks</span></div><span class="cpu-status"><i></i> RUNNING</span></div>
+            </div>
+            <div class="flow-legend"><span><i class="legend-dma"></i> DMA data path</span><span><i class="legend-cpu"></i> CPU activity</span><span><i class="legend-buffer"></i> Buffer state</span><span class="legend-note">Controller notifies CPU after each completed block</span></div>
+          </article>
+
+          <article class="panel controls-panel"><div class="panel-head"><div><div class="panel-kicker">SIMULATION CONTROLS</div><h2>Run a transfer</h2></div><span class="control-index">01 / 03</span></div>
+            <p class="control-copy">Stream production-line sensor readings into memory. The DMA controller handles the copy while the CPU continues its control loop.</p>
+            <label class="field-label" for="modeSelect">TRANSFER MODE</label><div class="select-wrap"><select id="modeSelect"><option value="dma">DMA · Direct memory access</option><option value="pio">Programmed I/O · CPU copies data</option></select><span>⌄</span></div>
+            <label class="field-label field-spaced" for="bufferSelect">MEMORY BUFFER</label><div class="segmented" id="bufferSelect"><button data-buffer="128">128 KB</button><button class="selected" data-buffer="256">256 KB</button><button data-buffer="512">512 KB</button></div>
+            <div class="control-summary"><span>ESTIMATED TRANSFER</span><strong id="estimate">64 KB <span>·</span> ~0.2 sec</strong></div>
+            <div class="button-row"><button class="primary-button" id="startButton"><span>▶</span> Start simulation</button><button class="secondary-button" id="resetButton">↻</button></div>
+            <div class="control-note"><span class="note-icon">i</span><span>Educational model: transfer and CPU-use values are illustrative, not hardware benchmarks.</span></div>
+          </article>
+        </section>
+
+        <section class="lower-grid">
+          <article class="panel chart-panel"><div class="panel-head"><div><div class="panel-kicker">PERFORMANCE</div><h2>CPU utilization</h2></div><div class="chart-legend"><span><i class="dma-key"></i> DMA</span><span><i class="pio-key"></i> Programmed I/O</span></div></div><div class="chart-stats"><div><small>DMA AVERAGE</small><strong id="dmaAvg">8<span>%</span></strong></div><div><small>PROGRAMMED I/O</small><strong id="pioAvg">72<span>%</span></strong></div><div class="chart-insight"><span class="insight-icon">↗</span><span>CPU time returned<br><b id="insightValue">to your control loop</b></span></div></div><div class="chart-wrap"><div class="y-labels"><span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span></div><svg id="chart" viewBox="0 0 660 154" preserveAspectRatio="none" role="img" aria-label="CPU utilization chart comparing DMA with programmed I/O"><defs><linearGradient id="dmaFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#19a982" stop-opacity=".19"/><stop offset="1" stop-color="#19a982" stop-opacity="0"/></linearGradient></defs><g class="gridlines"><path d="M0 8H660M0 43H660M0 78H660M0 113H660M0 148H660"/></g><path id="dmaArea" class="dma-area" d=""/><path id="dmaPath" class="dma-path" d=""/><path id="pioPath" class="pio-path" d=""/></svg><div class="x-labels"><span>−60s</span><span>−45s</span><span>−30s</span><span>−15s</span><span>NOW</span></div></div></article>
+          <article class="panel log-panel" id="event-log"><div class="panel-head"><div><div class="panel-kicker">SYSTEM EVENTS</div><h2>Transfer log <span class="log-count" id="logCount">0</span></h2></div><button class="text-button" id="clearLog">Clear</button></div><div class="log-list" id="logList"><div class="empty-log"><span>◷</span><strong>Nothing here yet</strong><small>Start a simulation to see system events.</small></div></div><div class="log-footer"><span><i></i> All systems operational</span><span>Local session</span></div></article>
+        </section>
+        <section class="panel simulator-panel" id="simulator-reference"><div class="panel-head"><div><div class="panel-kicker">CPU SIMULATOR CONNECTION</div><h2>What the YASMIN trace demonstrates</h2></div><span class="reference-chip">EXPERIMENT 9 · REFERENCE</span></div><p class="simulator-intro">Your supplied simulator capture shows CPU-managed memory copying: values are written to source addresses, loaded one at a time into registers, then stored at destination addresses.</p><div class="simulator-reference-grid"><div class="code-window"><div class="code-title"><span><i></i><i></i><i></i></span><b>YASMIN · Experiment_09</b><small>CPU 0 · assembly trace</small></div><pre><code><span class="code-comment">; Initialize five source values</span>
+STB #10, 101   <span class="code-comment">; source[0]</span>
+STB #20, 102   <span class="code-comment">; source[1]</span>
+STB #30, 103   <span class="code-comment">; source[2]</span>
+STB #40, 104   <span class="code-comment">; source[3]</span>
+STB #50, 105   <span class="code-comment">; source[4]</span>
+<span class="code-comment">; CPU loads and copies each value</span>
+LDB 101, R00   <span class="code-comment">; then STB R00, 111</span>
+LDB 102, R01   <span class="code-comment">; then STB R01, 112</span>
+LDB 103, R02   <span class="code-comment">; then STB R02, 113</span>
+LDB 104, R03   <span class="code-comment">; then STB R03, 114</span>
+LDB 105, R04   <span class="code-comment">; then STB R04, 115</span>
+HLT</code></pre></div><div class="mapping-card"><div class="mapping-label">CONCEPT MAPPING</div><div class="mapping-row"><span class="mapping-num">01</span><div><b>Sensor array</b><small>Input device produces readings</small></div></div><div class="mapping-row"><span class="mapping-num">02</span><div><b>Source → destination</b><small>YASMIN example copies addresses 101–105 to 111–115</small></div></div><div class="mapping-row"><span class="mapping-num">03</span><div><b>DMA controller</b><small>In this web demo, the controller copies a whole block</small></div></div><div class="mapping-row"><span class="mapping-num">04</span><div><b>Completion notification</b><small>CPU resumes buffer processing after a block completes</small></div></div><div class="accuracy-note"><span>!</span><p><b>Keep the distinction clear:</b> the YASMIN screenshot shows `LDB` / `STB` CPU instructions and `HLT`. It does not display a DMA controller or autonomous transfer. This site is a separate conceptual DMA simulation.</p></div></div></div></section>
+        <footer class="footer"><span><b>FIELDNOTE</b> · PASD MINI PROJECT · EXPERIMENT 9</span><span>Built for learning · <a href="README.md">Project notes</a></span></footer>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
